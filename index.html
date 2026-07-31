@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AuraSpam // Premium Naive Bayes Classifier</title>
+  <meta name="description" content="A premium, interactive client-side spam detector powered by a Naive Bayes classifier. Built with HTML, CSS, and Vanilla JS.">
+  <link rel="stylesheet" href="style.css">
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+  <header>
+    <div class="logo-container">
+      <div class="logo-icon">
+        <i class="fa-solid fa-shield-halved"></i>
+      </div>
+      <div class="logo-text">Aura<span>Spam</span></div>
+    </div>
+    <nav>
+      <button class="nav-tab active" data-tab="tab-analyze">
+        <i class="fa-solid fa-magnifying-glass-chart"></i> Analyze
+      </button>
+      <button class="nav-tab" data-tab="tab-dataset">
+        <i class="fa-solid fa-database"></i> Dataset
+      </button>
+      <button class="nav-tab" data-tab="tab-bulk">
+        <i class="fa-solid fa-list-check"></i> Bulk Processing
+      </button>
+      <button class="nav-tab" data-tab="tab-console">
+        <i class="fa-solid fa-terminal"></i> Dev Console
+      </button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- TAB 1: LIVE ANALYZER -->
+    <div id="tab-analyze" class="tab-content active">
+      <div class="grid-layout">
+        <!-- Input Area (Left) -->
+        <div class="card">
+          <h3 class="card-title">
+            <i class="fa-regular fa-keyboard" style="color: var(--accent-primary);"></i>
+            Message Analyzer
+          </h3>
+          <div class="analyzer-container">
+            <p style="color: var(--text-secondary); font-size: 0.95rem;">
+              Type or paste your message below. The detector runs real-time local inference using a Naive Bayes classifier.
+            </p>
+            <div class="text-area-wrapper">
+              <textarea 
+                id="analyzer-input" 
+                class="analyzer-input" 
+                placeholder="Enter suspicious email, SMS, or message here..."
+              ></textarea>
+              <div id="word-count" class="word-count">0 words</div>
+            </div>
+            <div class="analyzer-actions">
+              <button id="btn-clear" class="btn btn-secondary">
+                <i class="fa-solid fa-eraser"></i> Clear
+              </button>
+              <button id="btn-sample-spam" class="btn btn-secondary">
+                <i class="fa-solid fa-circle-exclamation" style="color: var(--accent-spam);"></i> Load Spam Sample
+              </button>
+              <button id="btn-sample-ham" class="btn btn-secondary">
+                <i class="fa-solid fa-circle-check" style="color: var(--accent-ham);"></i> Load Ham Sample
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Analysis Results (Right) -->
+        <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <h3 class="card-title">
+              <i class="fa-solid fa-chart-pie" style="color: var(--accent-primary);"></i>
+              Classification Report
+            </h3>
+            
+            <div id="result-status" class="result-status neutral">
+              <div class="result-label">
+                <span id="status-title">No Input</span>
+                <span id="status-desc">Type some words to run detector</span>
+              </div>
+              <i id="status-icon" class="fa-solid fa-circle-info fa-2x" style="color: var(--text-secondary);"></i>
+            </div>
+
+            <!-- Gauge Meter -->
+            <div class="gauge-container">
+              <svg class="gauge-svg" viewBox="0 0 200 110">
+                <defs>
+                  <linearGradient id="gauge-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="var(--accent-ham)" />
+                    <stop offset="50%" stop-color="#eab308" />
+                    <stop offset="100%" stop-color="var(--accent-spam)" />
+                  </linearGradient>
+                </defs>
+                <!-- Gauge Background Arc -->
+                <path class="gauge-bg" d="M 20 90 A 80 80 0 0 1 180 90" />
+                <!-- Gauge Fill Arc -->
+                <path id="gauge-fill" class="gauge-fill" d="M 20 90 A 80 80 0 0 1 180 90" />
+              </svg>
+              <div id="gauge-value" class="gauge-value">0%</div>
+            </div>
+            <div style="text-align: center; color: var(--text-secondary); font-size: 0.85rem; margin-top: -15px; margin-bottom: 1.5rem;">
+              Probability of Spam
+            </div>
+
+            <!-- Highlights and Probabilities -->
+            <div style="margin-bottom: 1rem;">
+              <h4 style="font-size: 0.95rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
+                Dynamic Highlight Preview
+              </h4>
+              <div id="highlight-view" class="highlight-view">
+                <span style="color: var(--text-muted); font-style: italic;">Dynamic preview will highlight spam-associated words in red and ham in green. Hover over words to inspect individual probabilities.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Score Breakdown -->
+          <div>
+            <div class="breakdown-list">
+              <div class="breakdown-row">
+                <span>Spam Probability</span>
+                <div class="breakdown-bar-bg">
+                  <div id="spam-bar" class="breakdown-bar-fill spam"></div>
+                </div>
+                <span id="spam-pct" style="width: 45px; text-align: right; font-weight: 600; color: var(--accent-spam);">0%</span>
+              </div>
+              <div class="breakdown-row">
+                <span>Ham Probability</span>
+                <div class="breakdown-bar-bg">
+                  <div id="ham-bar" class="breakdown-bar-fill ham"></div>
+                </div>
+                <span id="ham-pct" style="width: 45px; text-align: right; font-weight: 600; color: var(--accent-ham);">0%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: DATASET MANAGER -->
+    <div id="tab-dataset" class="tab-content">
+      <div class="card">
+        <h3 class="card-title">
+          <i class="fa-solid fa-folder-open" style="color: var(--accent-primary);"></i>
+          Dataset Manager
+        </h3>
+        
+        <div class="dataset-summary">
+          <div class="summary-card total">
+            <div class="summary-value" id="count-total">0</div>
+            <div style="color: var(--text-secondary); font-size: 0.85rem;">Total Documents</div>
+          </div>
+          <div class="summary-card ham">
+            <div class="summary-value" id="count-ham">0</div>
+            <div style="color: var(--text-secondary); font-size: 0.85rem;">Ham Samples</div>
+          </div>
+          <div class="summary-card spam">
+            <div class="summary-value" id="count-spam">0</div>
+            <div style="color: var(--text-secondary); font-size: 0.85rem;">Spam Samples</div>
+          </div>
+        </div>
+
+        <div class="dataset-controls">
+          <input type="text" id="dataset-search" class="search-box" placeholder="Search dataset messages...">
+          <button id="btn-add-sample" class="btn">
+            <i class="fa-solid fa-plus"></i> Add Sample
+          </button>
+          <button id="btn-reset-dataset" class="btn btn-secondary">
+            <i class="fa-solid fa-rotate-left"></i> Reset Defaults
+          </button>
+        </div>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 10%;">Type</th>
+                <th style="width: 75%;">Text Sample</th>
+                <th style="width: 15%; text-align: center;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="dataset-table-body">
+              <!-- Inserted via JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination">
+          <span id="pagination-info">Showing 1-10 of 40 entries</span>
+          <div class="pagination-btn-group">
+            <button id="btn-prev-page" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;"><i class="fa-solid fa-chevron-left"></i> Prev</button>
+            <button id="btn-next-page" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">Next <i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: BULK PROCESSOR -->
+    <div id="tab-bulk" class="tab-content">
+      <div class="card">
+        <h3 class="card-title">
+          <i class="fa-solid fa-file-csv" style="color: var(--accent-primary);"></i>
+          Bulk Message Classification
+        </h3>
+        <p style="color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 0.95rem;">
+          Upload a standard CSV file with messages to batch process them. Your CSV should have a column header named <code>message</code> or <code>text</code>. You can download our sample template to test.
+        </p>
+
+        <div class="drop-zone" id="drop-zone">
+          <i class="fa-solid fa-cloud-arrow-up drop-zone-icon"></i>
+          <div>
+            <h4 style="font-size: 1.1rem; margin-bottom: 0.25rem;">Drag & drop your CSV file here</h4>
+            <p style="color: var(--text-secondary); font-size: 0.85rem;">or click to select file from device</p>
+          </div>
+          <input type="file" id="file-input" accept=".csv" style="display: none;">
+          <button id="btn-download-template" class="btn btn-secondary" style="margin-top: 0.5rem; font-size: 0.85rem; padding: 0.5rem 1rem;">
+            <i class="fa-solid fa-download"></i> Download Sample CSV Template
+          </button>
+        </div>
+
+        <div id="bulk-progress-bg" class="progress-bar-bg">
+          <div id="bulk-progress-fill" class="progress-bar-fill"></div>
+        </div>
+
+        <!-- Bulk Results -->
+        <div id="bulk-results-section" class="bulk-results" style="margin-top: 2rem;">
+          <div class="dataset-controls">
+            <h3 style="font-family: 'Outfit'; font-size: 1.25rem;">Bulk Processing Results</h3>
+            <button id="btn-download-results" class="btn">
+              <i class="fa-solid fa-file-export"></i> Export Classifications (CSV)
+            </button>
+          </div>
+
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 65%;">Text</th>
+                  <th style="width: 20%; text-align: center;">Spam Probability</th>
+                  <th style="width: 15%; text-align: center;">Prediction</th>
+                </tr>
+              </thead>
+              <tbody id="bulk-table-body">
+                <!-- Inserted via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: DEVELOPER CONSOLE & MATH -->
+    <div id="tab-console" class="tab-content">
+      <div class="grid-layout">
+        <!-- Math formulas (Left) -->
+        <div class="card">
+          <h3 class="card-title">
+            <i class="fa-solid fa-calculator" style="color: var(--accent-primary);"></i>
+            The Math Behind Naive Bayes
+          </h3>
+          <p style="color: var(--text-secondary); margin-bottom: 1rem; font-size: 0.95rem;">
+            Naive Bayes classifiers are probabilistic classifiers based on Bayes' Theorem, with strong (naive) independence assumptions between features.
+          </p>
+
+          <div class="math-card">
+            <h4>Bayes' Theorem:</h4>
+            <div class="math-formula">
+              P(Spam | Message) = [ P(Message | Spam) &times; P(Spam) ] / P(Message)
+            </div>
+            <p style="color: var(--text-muted); font-size: 0.8rem;">
+              Since the denominator \(P(Message)\) is a constant scale factor, we focus on maximizing the numerator.
+            </p>
+          </div>
+
+          <div class="math-card">
+            <h4>Log-Likelihood with Laplace Smoothing:</h4>
+            <div class="math-formula">
+              ln P(Word | Class) = ln [ (WordCount + &alpha;) / (TotalClassWords + &alpha; &times; VocabSize) ]
+            </div>
+            <p style="color: var(--text-muted); font-size: 0.8rem;">
+              Laplace smoothing (&alpha; = 1.0) prevents zero probabilities for words that were never seen during training.
+            </p>
+          </div>
+
+          <div class="math-card">
+            <h4>Current Model Priors:</h4>
+            <div style="display: flex; gap: 2rem; margin-top: 0.5rem; font-family: monospace;">
+              <div>P(Spam) = <span id="prior-spam-math">0.5000</span></div>
+              <div>P(Ham) = <span id="prior-ham-math">0.5000</span></div>
+              <div>Vocabulary = <span id="vocab-size-math">0</span> words</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Simulation Console (Right) -->
+        <div class="card">
+          <h3 class="card-title">
+            <i class="fa-solid fa-terminal" style="color: var(--accent-primary);"></i>
+            Real-time Execution Log
+          </h3>
+          <p style="color: var(--text-secondary); margin-bottom: 1rem; font-size: 0.95rem;">
+            Step-by-step probabilities for the most recent classification query:
+          </p>
+          <pre id="console-output" class="console-code">// Console output is empty. Type a message in the Analyzer tab to log calculations.</pre>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ADD SAMPLE MODAL -->
+  <div id="modal-overlay" class="modal-overlay">
+    <div class="modal">
+      <h3 style="font-family: 'Outfit'; font-size: 1.4rem; margin-bottom: 1.25rem;">
+        <i class="fa-solid fa-plus-circle" style="color: var(--accent-primary);"></i> Add Custom Training Sample
+      </h3>
+      <form id="add-sample-form">
+        <div class="form-group">
+          <label class="form-label">Message Text</label>
+          <textarea id="sample-text" class="form-input form-textarea" placeholder="Paste training message here..." required></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Classification Label</label>
+          <div class="select-wrapper">
+            <label class="radio-label">
+              <input type="radio" name="sample-label" value="ham" checked>
+              <i class="fa-solid fa-envelope" style="color: var(--accent-ham);"></i> Legitimate (Ham)
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="sample-label" value="spam">
+              <i class="fa-solid fa-triangle-exclamation" style="color: var(--accent-spam);"></i> Junk (Spam)
+            </label>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btn-modal-cancel" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn">Add to Model</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer>
+    <p>AuraSpam Engine &copy; 2026 // Made with Vanilla JS, HTML5, &amp; CSS. Powered by Naive Bayes.</p>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="classifier.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
